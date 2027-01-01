@@ -105,9 +105,11 @@ Every API answers the same way, so you learn the pattern once.
 | `429` | `rate_limit` | Too many requests per minute. Back off for the seconds in `Retry-After`. |
 | `429` | `daily_limit` | The keyless per-IP daily allowance is used up. Resets at midnight UTC. |
 | `429` | `credits_exhausted` | A keyed request whose monthly plan allowance is used up. |
+| `429` | `daily_cap` | Free plan daily fair-use ceiling reached (per account, or per client address across free keys). Resets at midnight UTC; paid plans have no daily ceiling. |
 | `502` | `upstream_unavailable` | A source the API depends on did not answer. Retry with backoff. |
+| `503` | `ledger_unavailable` | The key ledger could not be reached (keyed requests only). Retry after the `Retry-After` header (5 seconds). Keyless calls are never `503` for this reason. |
 
-**API keys are optional.** A free account at [api.ipnova.com](https://api.ipnova.com/?utm_source=github&utm_medium=readme&utm_campaign=free-apis) gives you one key for all twelve APIs and a usage dashboard. Send it as the `X-Api-Key` header or the `?key=` query parameter and your plan allowance applies instead of the per-IP limits. Keyed `200` responses carry `X-Credits-Remaining` and `X-Credits-Used`; only `200` responses consume credits. If the key service cannot be reached, the call is served under the keyless limits with `X-Credits-Remaining: unavailable`, so a key never makes an integration less reliable than no key.
+**API keys are optional.** A free account at [api.ipnova.com](https://api.ipnova.com/?utm_source=github&utm_medium=readme&utm_campaign=free-apis) gives you one key for all twelve APIs and a usage dashboard. Send it as the `X-Api-Key` header or the `?key=` query parameter and your plan allowance applies instead of the per-IP limits. Keyed `200` responses carry `X-Credits-Remaining` and `X-Credits-Used`; only `200` responses consume credits. If the key ledger cannot be reached, a keyed request is refused with `503 ledger_unavailable` and `Retry-After: 5`. Nothing is charged, and a key is never silently served as keyless.
 
 ## Reliability
 
